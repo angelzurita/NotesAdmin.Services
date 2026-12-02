@@ -15,8 +15,7 @@ public static class AuthModule
     public static IEndpointRouteBuilder MapAuthEndpoints(this IEndpointRouteBuilder app)
     {
         var group = app.MapGroup("/api/auth")
-            .WithTags("Authentication")
-            .WithOpenApi();
+            .WithTags("Authentication");
 
         group.MapPost("/register", async (RegisterCommand command, IMediator mediator) =>
         {

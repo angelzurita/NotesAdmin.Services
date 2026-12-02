@@ -3,7 +3,7 @@
        Compila el host (src/AdminServices.WebApi) y referencia las demás capas como proyectos normales.
        Versiones de paquetes: Directory.Packages.props (gestión central), copiado junto a este archivo. -->
   <PropertyGroup>
-    <TargetFramework>net8.0</TargetFramework>
+    <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <AssemblyName>AdminServices.WebApi</AssemblyName>
@@ -24,10 +24,7 @@
     <ProjectReference Include="src/AdminServices.Presentation/AdminServices.Presentation.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-    <PackageReference Include="Microsoft.Extensions.Diagnostics.HealthChecks" />
     <PackageReference Include="Scalar.AspNetCore" />
     <PackageReference Include="Swashbuckle.AspNetCore" />
-    <PackageReference Include="System.Formats.Asn1" />
   </ItemGroup>
 </Project>
