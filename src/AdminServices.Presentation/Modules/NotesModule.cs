@@ -16,7 +16,6 @@ public static class NotesModule
     {
         var group = app.MapGroup("/api/notes")
             .WithTags("Notes")
-            .WithOpenApi()
             .RequireAuthorization("RequireUserRole");
 
         group.MapGet("/", async (IMediator mediator) =>
