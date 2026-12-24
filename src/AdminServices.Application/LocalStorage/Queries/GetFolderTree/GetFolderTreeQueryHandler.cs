@@ -23,12 +23,13 @@ public class GetFolderTreeQueryHandler : IRequestHandler<GetFolderTreeQuery, Api
         try
         {
             var allFolders = (await _folderRepository.GetAllAsync(cancellationToken)).ToList();
-            var allDocuments = (await _documentRepository.GetAllAsync(cancellationToken)).ToList();
+            // Only the folder of each document (never its contents)
+            var documentFolderIds = await _documentRepository.SelectAsync(
+                d => d.FolderId, d => d.FolderId != null, cancellationToken);
 
             // Build a lookup: folderId -> document count
-            var docCountByFolder = allDocuments
-                .Where(d => d.FolderId.HasValue)
-                .GroupBy(d => d.FolderId!.Value)
+            var docCountByFolder = documentFolderIds
+                .GroupBy(id => id!.Value)
                 .ToDictionary(g => g.Key, g => g.Count());
 
             // Build tree starting from the root level (or a specific folder's children)

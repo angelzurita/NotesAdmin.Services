@@ -34,26 +34,13 @@ public class GetFolderContentsQueryHandler : IRequestHandler<GetFolderContentsQu
             }
 
             var allFolders = (await _folderRepository.GetAllAsync(cancellationToken)).ToList();
-            var allDocuments = (await _documentRepository.GetAllAsync(cancellationToken)).ToList();
 
-            // Direct subfolders of this folder
-            var subFolders = allFolders
-                .Where(f => f.ParentFolderId == request.FolderId)
-                .Select(f => new FolderSummaryDto
-                {
-                    Id = f.Id,
-                    Name = f.Name,
-                    CreatedAt = f.CreatedAt,
-                    ChildFolderCount = allFolders.Count(c => c.ParentFolderId == f.Id),
-                    DocumentCount = allDocuments.Count(d => d.FolderId == f.Id)
-                })
-                .OrderBy(f => f.Name)
-                .ToList();
-
-            // Documents directly in this folder
-            var documents = allDocuments
-                .Where(d => d.FolderId == request.FolderId)
-                .Select(d => new FolderDocumentDto
+            // Projected in the query: the file contents (FileDataBase64) are never read
+            var documentFolderIds = await _documentRepository.SelectAsync(
+                d => d.FolderId, d => d.FolderId != null, cancellationToken);
+            var folderId = request.FolderId;
+            var folderDocuments = await _documentRepository.SelectAsync(
+                d => new FolderDocumentDto
                 {
                     Id = d.Id,
                     FileName = d.FileName,
@@ -64,7 +51,26 @@ public class GetFolderContentsQueryHandler : IRequestHandler<GetFolderContentsQu
                     CreatedAt = d.CreatedAt,
                     UpdatedAt = d.UpdatedAt,
                     FolderId = d.FolderId
+                },
+                d => d.FolderId == folderId,
+                cancellationToken);
+
+            // Direct subfolders of this folder
+            var subFolders = allFolders
+                .Where(f => f.ParentFolderId == request.FolderId)
+                .Select(f => new FolderSummaryDto
+                {
+                    Id = f.Id,
+                    Name = f.Name,
+                    CreatedAt = f.CreatedAt,
+                    ChildFolderCount = allFolders.Count(c => c.ParentFolderId == f.Id),
+                    DocumentCount = documentFolderIds.Count(id => id == f.Id)
                 })
+                .OrderBy(f => f.Name)
+                .ToList();
+
+            // Documents directly in this folder (sorted here, as before)
+            var documents = folderDocuments
                 .OrderBy(d => d.FileName)
                 .ToList();
 

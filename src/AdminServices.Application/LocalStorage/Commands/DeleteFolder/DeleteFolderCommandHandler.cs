@@ -29,15 +29,16 @@ public class DeleteFolderCommandHandler : IRequestHandler<DeleteFolderCommand, A
             if (folder is null)
                 return ApiResponse<Guid>.ErrorResponse("Folder not found");
 
-            // Load all folders and documents to build deletion lists recursively
+            // Load all folders to build the deletion list recursively
             var allFolders = (await _folderRepository.GetAllAsync(cancellationToken)).ToList();
-            var allDocuments = (await _documentRepository.GetAllAsync(cancellationToken)).ToList();
 
             var foldersToDelete = CollectDescendants(request.Id, allFolders);
             foldersToDelete.Add(folder);
 
-            var folderIds = foldersToDelete.Select(f => f.Id).ToHashSet();
-            var documentsToDelete = allDocuments.Where(d => d.FolderId.HasValue && folderIds.Contains(d.FolderId.Value)).ToList();
+            // Only the documents inside the deleted folders (not every document of the user)
+            var folderIds = foldersToDelete.Select(f => f.Id).ToList();
+            var documentsToDelete = (await _documentRepository.FindAsync(
+                d => d.FolderId != null && folderIds.Contains(d.FolderId.Value), cancellationToken)).ToList();
 
             if (documentsToDelete.Count > 0)
                 _documentRepository.RemoveRange(documentsToDelete);
