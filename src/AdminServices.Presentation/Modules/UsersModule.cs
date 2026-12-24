@@ -12,7 +12,6 @@ public static class UsersModule
     {
         var group = app.MapGroup("/api/users")
             .WithTags("Users")
-            .WithOpenApi()
             .RequireAuthorization("RequireAdminRole");
 
         group.MapGet("/", async (IMediator mediator) =>

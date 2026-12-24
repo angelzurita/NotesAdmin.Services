@@ -19,7 +19,6 @@ public static class CategoriesModule
     {
         var group = app.MapGroup("/api/categories")
             .WithTags("Categories")
-            .WithOpenApi()
             .RequireAuthorization();
 
         group.MapGet("/", async (IMediator mediator) =>

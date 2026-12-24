@@ -1,4 +1,3 @@
-using System.Net;
 // Azure packages commented for local development
 // using Azure.Extensions.AspNetCore.Configuration.Secrets;
 // using Azure.Identity;
@@ -23,10 +22,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 // using Microsoft.Extensions.Logging.ApplicationInsights;
 using Microsoft.Extensions.Options;
-using Polly;
-using Polly.Extensions.Http;
 // using StackExchange.Redis;
-using Quartz;
 
 namespace AdminServices.Infrastructure;
 
@@ -35,36 +31,6 @@ namespace AdminServices.Infrastructure;
 /// </summary>
 public static class DependencyInjection
 {
-    private static Polly.Retry.AsyncRetryPolicy<HttpResponseMessage> GetRetryPolicy()
-    {
-        var jitterer = new Random();
-        return HttpPolicyExtensions
-            .HandleTransientHttpError()
-            .OrResult(msg => msg.StatusCode == HttpStatusCode.TooManyRequests)
-            .WaitAndRetryAsync(
-                retryCount: 3,
-                sleepDurationProvider: attempt =>
-                    TimeSpan.FromSeconds(Math.Pow(2, attempt) / 2) +
-                    TimeSpan.FromMilliseconds(jitterer.Next(100, 500))
-            );
-    }
-
-    private static Polly.CircuitBreaker.AsyncCircuitBreakerPolicy<HttpResponseMessage> GetCircuitBreakerPolicy()
-    {
-        return HttpPolicyExtensions
-            .HandleTransientHttpError()
-            .OrResult(msg => msg.StatusCode == HttpStatusCode.TooManyRequests)
-            .CircuitBreakerAsync(
-                handledEventsAllowedBeforeBreaking: 5,
-                durationOfBreak: TimeSpan.FromSeconds(30)
-            );
-    }
-
-    private static Polly.Timeout.AsyncTimeoutPolicy<HttpResponseMessage> GetTimeoutPolicy()
-    {
-        return Policy.TimeoutAsync<HttpResponseMessage>(TimeSpan.FromSeconds(10));
-    }
-
     public static IServiceCollection AddInfrastructureServices(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddHttpContextAccessor();
@@ -74,7 +40,9 @@ public static class DependencyInjection
 
         services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
         {
-            var connectionString = configuration.GetConnectionString("DefaultConnection");
+            // The lab PaaS injects ConnectionStrings__Postgres; local/dev setups use DefaultConnection
+            var connectionString = configuration.GetConnectionString("Postgres")
+                ?? configuration.GetConnectionString("DefaultConnection");
             if (connectionString != null)
             {
                 options.AddInterceptors(serviceProvider.GetServices<ISaveChangesInterceptor>());
@@ -112,19 +80,11 @@ public static class DependencyInjection
         services.Configure<JwtOptions>(configuration.GetSection(JwtOptions.SectionName));
         services.AddScoped<IJwtTokenService, JwtTokenService>();
         services.AddScoped<IPasswordHasher, BcryptPasswordHasher>();
+        services.AddScoped<ISessionService, SessionService>();
 
         // Add repositories
         services.AddScoped(typeof(IGenericRepository<>), typeof(GenericRepository<>));
         services.AddScoped<IUnitOfWork, UnitOfWork>();
-
-        // AI Chat service
-        services.AddSingleton<ChatHistoryStore>();
-        services.AddScoped<IChatService, ChatService>();
-
-        // Add Quartz for background jobs
-        services.AddQuartz();
-
-        services.AddQuartzHostedService(q => q.WaitForJobsToComplete = true);
 
         return services;
     }

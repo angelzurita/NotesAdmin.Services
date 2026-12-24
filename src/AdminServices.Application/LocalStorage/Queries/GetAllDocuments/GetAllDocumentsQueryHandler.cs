@@ -18,9 +18,8 @@ public class GetAllDocumentsQueryHandler : IRequestHandler<GetAllDocumentsQuery,
     {
         try
         {
-            var documents = await _documentRepository.GetAllAsync(cancellationToken);
-
-            var dtos = documents.Select(d => new LocalDocumentDto
+            // Projected in the query: the file contents (FileDataBase64) are never read
+            var dtos = await _documentRepository.SelectAsync(d => new LocalDocumentDto
             {
                 Id = d.Id,
                 FileName = d.FileName,
@@ -32,7 +31,7 @@ public class GetAllDocumentsQueryHandler : IRequestHandler<GetAllDocumentsQuery,
                 CreatedAt = d.CreatedAt,
                 UpdatedAt = d.UpdatedAt,
                 CreatedBy = d.CreatedBy
-            }).ToList();
+            }, cancellationToken: cancellationToken);
 
             return ApiResponse<List<LocalDocumentDto>>.SuccessResponse(dtos);
         }

@@ -21,7 +21,6 @@ public static class LocalStorageModule
     {
         var group = app.MapGroup("/api/local-storage")
             .WithTags("LocalStorage")
-            .WithOpenApi()
             .RequireAuthorization("RequireUserRole");
 
         group.MapGet("/", async (IMediator mediator) =>
@@ -114,7 +113,6 @@ public static class LocalStorageModule
         // =====================
         var folders = app.MapGroup("/api/local-storage/folders")
             .WithTags("LocalStorage - Folders")
-            .WithOpenApi()
             .RequireAuthorization("RequireUserRole");
 
         // GET full recursive tree (optionally rooted at a specific folder)
@@ -184,7 +182,6 @@ public static class LocalStorageModule
             return Results.Ok(result);
         })
         .WithTags("LocalStorage")
-        .WithOpenApi()
         .RequireAuthorization("RequireUserRole")
         .WithName("MoveDocument")
         .Produces(StatusCodes.Status200OK)
